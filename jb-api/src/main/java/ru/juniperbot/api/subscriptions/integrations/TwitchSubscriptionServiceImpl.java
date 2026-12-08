@@ -59,7 +59,7 @@ public class TwitchSubscriptionServiceImpl extends BaseSubscriptionService<Twitc
 
     private TwitchHelix helix;
 
-    private Set<Long> liveStreamsCache = Collections.synchronizedSet(new HashSet<>());
+    private Set<String> liveStreamsCache = Collections.synchronizedSet(new HashSet<>());
 
     private TwitchConnectionRepository repository;
 
@@ -116,7 +116,7 @@ public class TwitchSubscriptionServiceImpl extends BaseSubscriptionService<Twitc
             return;
         }
 
-        Set<User> users = getUsersByIds(liveStreams.stream().map(Stream::getUserId).collect(Collectors.toList()));
+        Set<User> users = getUsersByIds(liveStreams.stream().map(e -> Long.valueOf(e.getUserId())).collect(Collectors.toList()));
 
         if (users.isEmpty()) {
             log.info("No users found for {} streams, exiting...", liveStreams.size());
@@ -124,8 +124,8 @@ public class TwitchSubscriptionServiceImpl extends BaseSubscriptionService<Twitc
             return;
         }
 
-        Map<Long, User> userMap = users.stream().collect(Collectors.toMap(User::getId, Function.identity()));
-        Map<Long, Stream> streamMap = liveStreams.stream().collect(Collectors.toMap(Stream::getUserId, Function.identity()));
+        Map<Long, User> userMap = users.stream().collect(Collectors.toMap(e -> Long.valueOf(e.getId()), Function.identity()));
+        Map<Long, Stream> streamMap = liveStreams.stream().collect(Collectors.toMap(e -> Long.valueOf(e.getUserId()), Function.identity()));
 
         List<Stream> streamsToNotify = liveStreams.stream()
                 .filter(e -> !liveStreamsCache.contains(e.getId()))
@@ -141,7 +141,7 @@ public class TwitchSubscriptionServiceImpl extends BaseSubscriptionService<Twitc
         Lists.partition(streamsToNotify, 1000).forEach(e -> {
             List<TwitchConnection> toSave = new ArrayList<>(e.size());
             repository.findActiveConnections(e.stream()
-                    .map(Stream::getUserId)
+                    .map(x -> Long.valueOf(x.getUserId()))
                     .collect(Collectors.toSet()))
                     .forEach(c -> {
                         Stream stream = streamMap.get(c.getUserId());
@@ -173,7 +173,7 @@ public class TwitchSubscriptionServiceImpl extends BaseSubscriptionService<Twitc
         Set<User> result = new HashSet<>(userIds.size());
         Lists.partition(userIds, 100).forEach(e -> {
             UserList resultList = helix
-                    .getUsers("", e, null)
+                    .getUsers("", e.stream().map(String::valueOf).collect(Collectors.toList()), null)
                     .execute();
             if (resultList != null && resultList.getUsers() != null) {
                 result.addAll(resultList.getUsers());
@@ -204,7 +204,7 @@ public class TwitchSubscriptionServiceImpl extends BaseSubscriptionService<Twitc
         }
         Set<Stream> result = new HashSet<>(userIds.size());
         Lists.partition(userIds, 100).forEach(e -> {
-            Set<Stream> batch = new TreeSet<>(Comparator.comparingLong(Stream::getUserId));
+            Set<Stream> batch = new TreeSet<>(Comparator.comparing(Stream::getUserId));
             Set<String> cursors = new HashSet<>();
             fetchStreams("", cursors, batch, e);
             result.addAll(batch);
@@ -214,7 +214,7 @@ public class TwitchSubscriptionServiceImpl extends BaseSubscriptionService<Twitc
 
     private void fetchStreams(String afterCursor, Set<String> cursors, Set<Stream> streams, List<Long> userIds) {
         StreamList result = helix
-                .getStreams("", afterCursor, "", 100, null, null, null, userIds, null)
+                .getStreams("", afterCursor, "", 100, null, null, null, userIds.stream().map(String::valueOf).collect(Collectors.toList()), null)
                 .execute();
         if (result == null) {
             return;
@@ -313,7 +313,7 @@ public class TwitchSubscriptionServiceImpl extends BaseSubscriptionService<Twitc
     @Override
     protected TwitchConnection createConnection(User user) {
         TwitchConnection connection = new TwitchConnection();
-        connection.setUserId(user.getId());
+        connection.setUserId(Long.valueOf(user.getId()));
         connection.setLogin(user.getLogin());
         connection.setName(user.getDisplayName());
         connection.setDescription(user.getDescription());
