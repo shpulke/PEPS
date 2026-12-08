@@ -43,6 +43,7 @@ allprojects {
         jcenter()
         mavenLocal()
         maven { url "https://jitpack.io" }
+        maven { url 'https://m2.dv8tion.net/releases' }
         maven { url "https://oss.sonatype.org/content/repositories/snapshots/" }
         maven { url "https://repo.spring.io/snapshot" }
         maven { url "https://repo.spring.io/milestone" }
@@ -110,15 +111,15 @@ subprojects {
         jmxRemoteLegacy                    = '1.0-b01-ea'
 
         // Integration Properties
-        jdaVersion                         = '4.0.0_62'
-        discordWebhookVersion              = '0.1.7'
+        jdaVersion                         = '4.2.0_250'
+        discordWebhookVersion              = '0.5.4'
         lavaplayerVersion                  = '1.3.27'
         lavalinkVersion                    = '4.18'
         googleApiServicesYoutubeVersion    = 'v3-rev205-1.25.0'
         jwbfVersion                        = '4.0.0-SNAPSHOT'
         wikitextVersion                    = '3.1.6'
         vkSdkVersion                       = '0.5.8'
-        twitch4jVersion                    = '1.0.0-alpha.16'
+        twitch4jVersion                    = '1.2.1'
         romeVersion                        = '1.11.1'
         jsonApiConverter                   = '0.9'
         prometheusVersion                  = '0.6.0'
